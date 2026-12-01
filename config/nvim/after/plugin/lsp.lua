@@ -88,15 +88,31 @@ if vim.fn.executable("ruby-lsp") == 1 then
   })
 end
 
+-- Returns a root_dir function that skips unnamed buffers. Neovim sends them
+-- with the URI "file://" (no path), which ruff and ty reject. A buffer with
+-- a name works even if it was never written to disk (see :Scratch).
+local function named_buffer_root(markers)
+  return function(bufnr, on_dir)
+    if vim.api.nvim_buf_get_name(bufnr) == "" then
+      return
+    end
+    on_dir(vim.fs.root(bufnr, markers))
+  end
+end
+
 if vim.fn.executable("ruff") == 1 then
   vim.lsp.enable("ruff")
   vim.lsp.config("ruff", {
     cmd = { "ruff", "server" },
+    root_dir = named_buffer_root({ "pyproject.toml", "ruff.toml", ".ruff.toml", ".git" }),
   })
 end
 
 if vim.fn.executable("ty") == 1 then
   vim.lsp.enable("ty")
+  vim.lsp.config("ty", {
+    root_dir = named_buffer_root({ "ty.toml", "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", ".git" }),
+  })
 end
 
 -- Global mappings.
