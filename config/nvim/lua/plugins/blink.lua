@@ -29,7 +29,19 @@ return {
     sources = {
       default = { "lsp", "path", "snippets", "buffer" },
       providers = {
-        snippets = { score_offset = 100 },
+        -- Rank language keywords (e.g. Python's `def`) below snippets,
+        -- while leaving LSP identifiers (modules, classes, functions) on top
+        lsp = {
+          transform_items = function(_, items)
+            local Kind = require("blink.cmp.types").CompletionItemKind
+            for _, item in ipairs(items) do
+              if item.kind == Kind.Keyword then
+                item.score_offset = (item.score_offset or 0) - 10
+              end
+            end
+            return items
+          end,
+        },
       },
     },
     fuzzy = { implementation = "prefer_rust_with_warning" },
